@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Advanced AI-Powered Insurance Recommendation Assistant featuring tailored plan recommendations, coverage explanation, FAQ handling, and plan comparison.">
+  <title>Insurance Recommendation System</title>
+  <!-- Google Fonts for Modern Typographic Hierarchy -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Core Application Stylesheet -->
+  <link rel="stylesheet" href="/app.css">
+  <!-- Specialized Printable Report Stylesheet -->
+  <link rel="stylesheet" href="/report.css" media="print">
+</head>
+<body class="light-theme">
+
+  <!-- ==================== MAIN WORKSPACE SECTION ==================== -->
+  <div id="app-container" class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <svg class="brand-logo-svg small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M12 8v8"/>
+          <path d="M8 12h8"/>
+        </svg>
+        <span class="sidebar-brand-name">Advisory Portal</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="/?tab=tab-dashboard" class="nav-item {% if active_tab == 'tab-dashboard' %}active{% endif %}" style="text-decoration:none;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="9"/>
+                <rect x="14" y="3" width="7" height="5"/>
+                <rect x="14" y="12" width="7" height="9"/>
+                <rect x="3" y="16" width="7" height="5"/>
+              </svg>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="/profile" class="nav-item {% if active_tab == 'tab-profile' %}active{% endif %}" style="text-decoration:none;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="8.5" cy="7" r="4"/>
+                <line x1="20" y1="8" x2="20" y2="14"/>
+                <line x1="17" y1="11" x2="23" y2="11"/>
+              </svg>
+              <span>User Profiling</span>
+            </a>
+          </li>
+          <li>
+            <a href="/recommendations" class="nav-item {% if active_tab == 'tab-recommendations' %}active{% endif %}" style="text-decoration:none;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+              <span>Recommendations</span>
+              {% if recommended_plans_count > 0 %}
+              <span class="tab-badge">{{ recommended_plans_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li>
+            <a href="/compare" class="nav-item {% if active_tab == 'tab-compare' %}active{% endif %}" style="text-decoration:none;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+              <span>Compare Plans</span>
+              {% if shortlist_count > 0 %}
+              <span class="tab-badge">{{ shortlist_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li>
+            <a href="/faq" class="nav-item {% if active_tab == 'tab-faq' %}active{% endif %}" style="text-decoration:none;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span>FAQ Assistant</span>
+            </a>
+          </li>
+          <li>
+            <a href="/report" class="nav-item {% if active_tab == 'tab-report' %}active{% endif %}" style="text-decoration:none;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+              </svg>
+              <span>Export Report</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- Sidebar Footer (User Info & Reset Session) -->
+      <div class="sidebar-footer">
+        <div class="user-profile-badge">
+          <div class="avatar-letter">U</div>
+          <div class="user-meta">
+            <span class="user-meta-name">Welcome, {{ user_name }}</span>
+            <span class="user-meta-role">Secure Session</span>
+          </div>
+        </div>
+        <a href="/reset" class="btn btn-outline btn-full btn-sm" style="text-decoration:none; display:flex; justify-content:center; align-items:center; height:34px;">
+          Reset Session
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <main class="main-content">
+      <!-- Top Action Bar / Header -->
+      <header class="content-header">
+        <div class="header-text-container">
+          <h2 class="current-view-title">{{ tab_title }}</h2>
+          <p class="current-view-subtitle">{{ tab_subtitle }}</p>
+        </div>
+        <div class="header-actions">
+          {% if user_profile %}
+          <span class="badge badge-success">Profile Configured</span>
+          {% else %}
+          <span class="badge badge-error">Profile Incomplete</span>
+          {% endif %}
+          <span class="header-date">{{ live_date }}</span>
+        </div>
+      </header>
+
+      <!-- Dynamic Tab Content Panels -->
+      <div class="view-panel-container">
+
+        <!-- ==================== OVERVIEW DASHBOARD PANEL ==================== -->
+        <section id="tab-dashboard" class="tab-panel {% if active_tab == 'tab-dashboard' %}active{% endif %}">
+          <!-- Overview Cards Grid -->
+          <div class="dashboard-grid-row">
+            <a href="/profile" class="stat-card stat-card-btn" style="text-decoration:none;">
+              <div class="stat-icon-wrapper blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="8.5" cy="7" r="4"/>
+                </svg>
+              </div>
+              <div class="stat-text-container">
+                <span class="stat-label">User Profile Status</span>
+                {% if user_profile %}
+                <span class="stat-value text-success">Active & Completed</span>
+                {% else %}
+                <span class="stat-value text-danger">Incomplete</span>
+                {% endif %}
+              </div>
+            </a>
+
+            <a href="/recommendations" class="stat-card stat-card-btn" style="text-decoration:none;">
+              <div class="stat-icon-wrapper green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </div>
+              <div class="stat-text-container">
+                <span class="stat-label">Recommendations Found</span>
+                <span class="stat-value">{{ recommended_plans_count }} Plans</span>
+              </div>
+            </a>
+
+            <a href="/compare" class="stat-card stat-card-btn" style="text-decoration:none;">
+              <div class="stat-icon-wrapper gold">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="20" x2="18" y2="10"/>
+                  <line x1="12" y1="20" x2="12" y2="4"/>
+                  <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+              </div>
+              <div class="stat-text-container">
+                <span class="stat-label">Shortlisted for Compare</span>
+                <span class="stat-value">{{ shortlist_count }} Plans</span>
+              </div>
+            </a>
+          </div>
+
+          <!-- INTERACTIVE ADVISORY DASHBOARD CONSOLE -->
+          <div class="interactive-dashboard-row">
+            
+            <!-- Left Side: Interactive Quick Estimator & Analytics Panel -->
+            <div class="interactive-card analytics-panel">
+              
+              {% if user_profile is none %}
+              <!-- Incomplete Profile View: Quick Eligibility Estimator -->
+              <div class="dash-view-content">
+                <div class="estimator-header">
+                  <h4 class="interactive-card-title">Quick Eligibility & Premium Estimator</h4>
+                  <p class="interactive-card-subtitle">Toggle primary variables below to preview matching counts and premium ranges dynamically.</p>
+                </div>
+                
+                <form action="/estimator/update" method="POST" class="estimator-form-grid" style="margin-top: 14px;">
+                  <!-- Age Range Selector Buttons (Mapped to selects for robust HTML fallback) -->
+                  <div class="estimator-field-group">
+                    <label class="estimator-lbl">Select Age Group</label>
+                    <select name="age_group" class="form-input" style="padding: 6px 12px; height:34px; font-size:12.5px;">
+                      <option value="young" {% if estimator.ageGroup == 'young' %}selected{% endif %}>18 - 30 yrs</option>
+                      <option value="middle" {% if estimator.ageGroup == 'middle' %}selected{% endif %}>31 - 50 yrs</option>
+                      <option value="senior" {% if estimator.ageGroup == 'senior' %}selected{% endif %}>51+ yrs</option>
+                    </select>
+                  </div>
+                  
+                  <!-- Tobacco User Toggle -->
+                  <div class="estimator-field-group">
+                    <label class="estimator-lbl">Tobacco Smoker?</label>
+                    <select name="smoker" class="form-input" style="padding: 6px 12px; height:34px; font-size:12.5px;">
+                      <option value="no" {% if estimator.smoker == 'no' %}selected{% endif %}>No</option>
+                      <option value="yes" {% if estimator.smoker == 'yes' %}selected{% endif %}>Yes</option>
+                    </select>
+                  </div>
+
+                  <!-- General Health Status -->
+                  <div class="estimator-field-group">
+                    <label class="estimator-lbl">Prior Health Diagnoses?</label>
+                    <select name="health" class="form-input" style="padding: 6px 12px; height:34px; font-size:12.5px;">
+                      <option value="none" {% if estimator.health == 'none' %}selected{% endif %}>None</option>
+                      <option value="mild" {% if estimator.health == 'mild' %}selected{% endif %}>Mild (BP/Diab)</option>
+                    </select>
+                  </div>
+
+                  <!-- Quick Sum Insured Cover limit slider -->
+                  <div class="estimator-field-group">
+                    <div class="slider-val-row">
+                      <label class="estimator-lbl">Desired Cover Limit</label>
+                      <span class="slider-display-val">
+                        {% if estimator.cover >= 10000000 %}
+                        ₹1 Crore
+                        {% else %}
+                        ₹{{ (estimator.cover / 100000) | int }} Lakhs
+                        {% endif %}
+                      </span>
+                    </div>
+                    <input type="range" name="cover" class="form-slider small-slider" min="500000" max="10000000" step="500000" value="{{ estimator.cover }}">
+                  </div>
+
+                  <div class="estimator-action-row" style="margin-top: 10px;">
+                    <button type="submit" class="btn btn-secondary btn-sm btn-full">Recalculate Estimate</button>
+                  </div>
+                </form>
+
+                <!-- Estimator Dynamic Result Gauge -->
+                <div class="estimator-gauge-box" style="margin-top: 14px;">
+                  <div class="gauge-left">
+                    <span class="gauge-label">Matching Policies</span>
+                    <span class="gauge-value text-success">{{ estimator_matches }} Policies</span>
+                  </div>
+                  <div class="gauge-divider"></div>
+                  <div class="gauge-right">
+                    <span class="gauge-label">Est. Monthly Premium</span>
+                    <span class="gauge-value text-primary">₹{{ estimator_min_premium }} - ₹{{ estimator_max_premium }}/mo</span>
+                  </div>
+                </div>
+
+                <form action="/estimator/bind" method="POST" style="margin-top: 14px;">
+                  <button type="submit" class="btn btn-primary btn-sm btn-full glow">Apply Parameters & Start Full Profile</button>
+                </form>
+              </div>
+              {% else %}
+              <!-- Completed Profile View: Visual Advisory Summary -->
+              <div class="dash-view-content">
+                <div class="analytics-header-row">
+                  <div>
+                    <h4 class="interactive-card-title">Advisory Coverage Diagnostics</h4>
+                    <p class="interactive-card-subtitle">Your active medical shielding and premium loading parameters.</p>
+                  </div>
+                  <span class="badge badge-success">Active Plan Profile</span>
+                </div>
+
+                <div class="advisory-stats-charts-row">
+                  <!-- HSL Progress Ring of matching score -->
+                  <div class="progress-ring-box">
+                    <div class="progress-circle-svg-wrapper">
+                      <svg class="progress-circle-svg" viewBox="0 0 36 36">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path id="progress-circle-bar" class="circle-bar" stroke-dasharray="{{ avg_score }}, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                      </svg>
+                      <div class="progress-circle-text">
+                        <span class="percent-val">{{ avg_score }}%</span>
+                        <span class="percent-lbl">Match Index</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="advisory-parameters-breakdown">
+                    <div class="param-bullet-row">
+                      <span class="bullet blue"></span>
+                      <div class="bullet-details">
+                        <span class="detail-label">Client Segment</span>
+                        <span class="detail-val">Age {{ user_profile.age }} | {% if user_profile.smoker == 'yes' %}Smoker{% else %}Non-Smoker{% endif %}</span>
+                      </div>
+                    </div>
+                    <div class="param-bullet-row">
+                      <span class="bullet green"></span>
+                      <div class="bullet-details">
+                        <span class="detail-label">Protection Focus</span>
+                        <span class="detail-val">{{ focus_label }}</span>
+                      </div>
+                    </div>
+                    <div class="param-bullet-row">
+                      <span class="bullet gold"></span>
+                      <div class="bullet-details">
+                        <span class="detail-label">Active Premium Loading</span>
+                        <span class="detail-val">{% if loading_pct > 0 %}Custom Rate (+{{ loading_pct }}%){% else %}Standard Rate (+0%){% endif %}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="estimator-action-row-split" style="margin-top: 14px;">
+                  <a href="/profile" class="btn btn-secondary btn-sm" style="display:flex; justify-content:center; align-items:center; text-decoration:none; height:36px;">Edit Profiler Questionnaire</a>
+                  <a href="/recommendations" class="btn btn-primary btn-sm glow" style="display:flex; justify-content:center; align-items:center; text-decoration:none; height:36px;">Explore Recommendations</a>
+                </div>
+              </div>
+              {% endif %}
+
+            </div>
+
+            <!-- Right Side: Interactive Smart Insights & FAQ Helper -->
+            <div class="interactive-card insights-panel">
+              <h4 class="interactive-card-title">Interactive Policy Advisor & Smart Explanations</h4>
+              <p class="interactive-card-subtitle">Click any dynamic advisory card below to instantly display detailed IRDAI clauses and premium logic details.</p>
+
+              <!-- Interactive Topic Grid -->
+              <div class="insights-topic-grid" style="margin-top: 10px;">
+                <a href="/?opened_topic=tax" class="insight-topic-card {% if opened_topic == 'tax' %}active{% endif %}" style="text-decoration:none;">
+                  <div class="topic-icon-wrapper red-text">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                  </div>
+                  <div class="topic-meta">
+                    <strong>Section 80D Tax Relief</strong>
+                    <span>Read tax exemption limits</span>
+                  </div>
+                </a>
+
+                <a href="/?opened_topic=waiting" class="insight-topic-card {% if opened_topic == 'waiting' %}active{% endif %}" style="text-decoration:none;">
+                  <div class="topic-icon-wrapper blue-text">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"/>
+                      <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                  </div>
+                  <div class="topic-meta">
+                    <strong>Waiting Periods Scope</strong>
+                    <span>Pre-existing condition rules</span>
+                  </div>
+                </a>
+
+                <a href="/?opened_topic=csr" class="insight-topic-card {% if opened_topic == 'csr' %}active{% endif %}" style="text-decoration:none;">
+                  <div class="topic-icon-wrapper green-text">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                      <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                  </div>
+                  <div class="topic-meta">
+                    <strong>Claim Ratios (CSR)</strong>
+                    <span>Evaluate provider trust metrics</span>
+                  </div>
+                </a>
+
+                <a href="/?opened_topic=motor" class="insight-topic-card {% if opened_topic == 'motor' %}active{% endif %}" style="text-decoration:none;">
+                  <div class="topic-icon-wrapper gold-text">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="1" y="3" width="15" height="13" rx="2" ry="2"/>
+                      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                      <circle cx="5.5" cy="18.5" r="2.5"/>
+                      <circle cx="18.5" cy="18.5" r="2.5"/>
+                    </svg>
+                  </div>
+                  <div class="topic-meta">
+                    <strong>Motor Cover Mechanics</strong>
+                    <span>Third-party vs own damage</span>
+                  </div>
+                </a>
+              </div>
+
+              <!-- Sliding dynamic insight details viewer -->
+              {% if opened_topic %}
+              <div id="insight-viewer" class="insight-dropdown-container" style="margin-top: 12px;">
+                <div class="insight-viewer-header">
+                  <span>{{ opened_topic_title }} - Smart Insights</span>
+                  <a href="/" class="btn-icon-close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="6" x2="6" y2="18"/>
+                      <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </a>
+                </div>
+                <div class="insight-viewer-body">
+                  {{ opened_topic_content | safe }}
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- Quick Mini FAQ search inside dashboard -->
+              <form action="/estimator/mini_faq" method="POST" class="dashboard-mini-faq-search-box" style="margin-top: 14px;">
+                <div class="mini-search-wrapper">
+                  <input type="text" name="query" value="{{ mini_faq_query or '' }}" placeholder="Type key topics (e.g. co-pay, deductible) for instant answers...">
+                  <button type="submit" class="btn btn-primary btn-sm" style="padding-top:4px; padding-bottom:4px;">Search</button>
+                </div>
+                {% if mini_faq_result %}
+                <div id="mini-faq-search-result" class="mini-search-result" style="margin-top: 8px;">
+                  {{ mini_faq_result | safe }}
+                </div>
+                {% endif %}
+              </form>
+
+            </div>
+
+          </div>
+        </section>
+
+
+        <!-- ==================== USER PROFILING FORM PANEL ==================== -->
+        <section id="tab-profile" class="tab-panel {% if active_tab == 'tab-profile' %}active{% endif %}">
+          <div class="profile-layout-container">
+            <!-- Form Progress Steps Tracker -->
+            <div class="steps-progress-bar-wrapper">
+              <ul class="steps-progress-bar">
+                <li class="step-indicator {% if form_step == 1 %}active{% elif form_step > 1 %}completed{% endif %}" id="step-ind-1">
+                  <div class="step-num">1</div>
+                  <span class="step-label">Demographics</span>
+                </li>
+                <li class="step-indicator {% if form_step == 2 %}active{% elif form_step > 2 %}completed{% endif %}" id="step-ind-2">
+                  <div class="step-num">2</div>
+                  <span class="step-label">Financials & Life</span>
+                </li>
+                <li class="step-indicator {% if form_step == 3 %}active{% endif %}" id="step-ind-3">
+                  <div class="step-num">3</div>
+                  <span class="step-label">Health & Vehicle</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Profile Form Content -->
+            <form action="/profile/step" method="POST" class="profiler-form-element" enctype="multipart/form-data">
+              
+              <!-- STEP 1: DEMOGRAPHICS & INTERESTS -->
+              {% if form_step == 1 %}
+              <div class="form-step-container active" id="form-step-1">
+                <h3 class="step-heading">Step 1: Demographics & Core Interests</h3>
+                <p class="step-description">Provide base details and select insurance categories to optimize search results.</p>
+                
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="prof-fullname" class="form-label">Full Name</label>
+                    <input type="text" name="name" id="prof-fullname" class="form-input" placeholder="e.g. Rajesh Kumar" value="{{ draft_profile.name or '' }}" required>
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="prof-age" class="form-label">Age (Years)</label>
+                    <input type="number" name="age" id="prof-age" class="form-input" placeholder="e.g. 30" min="18" max="100" value="{{ draft_profile.age or '' }}" required>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="prof-gender" class="form-label">Gender</label>
+                    <select name="gender" id="prof-gender" class="form-input" required>
+                      <option value="">Select Gender</option>
+                      <option value="male" {% if draft_profile.gender == 'male' %}selected{% endif %}>Male</option>
+                      <option value="female" {% if draft_profile.gender == 'female' %}selected{% endif %}>Female</option>
+                      <option value="other" {% if draft_profile.gender == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="prof-dependents" class="form-label">Number of Dependents</label>
+                    <input type="number" name="dependents" id="prof-dependents" class="form-input" placeholder="e.g. 2" min="0" max="10" value="{{ draft_profile.dependents if draft_profile.dependents is not none else '' }}" required>
+                  </div>
+                </div>
+
+                <!-- Plan Interests checklist -->
+                <div class="form-group" style="margin-top: 10px;">
+                  <label class="form-label">Select Insurance Plans You Are Interested In</label>
+                  <div class="interests-checkbox-grid">
+                    <label class="checkbox-card-wrapper">
+                      <input type="checkbox" name="interest_health" id="interest-health" {% if draft_profile.interests.health %}checked{% endif %}>
+                      <div class="checkbox-card-content">
+                        <strong>Health Insurance</strong>
+                        <span>Hospitalization & Illness covers</span>
+                      </div>
+                    </label>
+                    <label class="checkbox-card-wrapper">
+                      <input type="checkbox" name="interest_life" id="interest-life" {% if draft_profile.interests.life %}checked{% endif %}>
+                      <div class="checkbox-card-content">
+                        <strong>Life Insurance</strong>
+                        <span>Term plans & Family legacy</span>
+                      </div>
+                    </label>
+                    <label class="checkbox-card-wrapper">
+                      <input type="checkbox" name="interest_vehicle" id="interest-vehicle" {% if draft_profile.interests.vehicle %}checked{% endif %}>
+                      <div class="checkbox-card-content">
+                        <strong>Vehicle Insurance</strong>
+                        <span>Car / Motorcycle coverages</span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" name="action" value="next_2" class="btn btn-primary">Next Step</button>
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- STEP 2: FINANCIALS & LIFE INSURANCE PARAMETERS -->
+              {% if form_step == 2 %}
+              <div class="form-step-container active" id="form-step-2">
+                <h3 class="step-heading">Step 2: Financials & Basic Life Details</h3>
+                <p class="step-description">Detail annual earnings, budget ranges, and key variables essential for term life policies.</p>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="prof-income" class="form-label">Annual Income (₹ per Annum)</label>
+                    <input type="number" name="income" id="prof-income" class="form-input" placeholder="e.g. 800000" min="100000" value="{{ draft_profile.income or '' }}" required>
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="prof-financial-goal" class="form-label">Primary Advisory Focus</label>
+                    <select name="goal" id="prof-financial-goal" class="form-input" required>
+                      <option value="">Select Protection Focus</option>
+                      <option value="health-shield" {% if draft_profile.goal == 'health-shield' %}selected{% endif %}>Comprehensive Medical Shielding</option>
+                      <option value="wealth-transfer" {% if draft_profile.goal == 'wealth-transfer' %}selected{% endif %}>Secure Wealth Transfer (Term Life)</option>
+                      <option value="asset-safety" {% if draft_profile.goal == 'asset-safety' %}selected{% endif %}>Asset Coverage & Liability Waiver</option>
+                      <option value="balanced" {% if draft_profile.goal == 'balanced' %}selected{% endif %}>Balanced Multi-Risk Coverage</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Premium Slider in INR with Synced Manual Input -->
+                <div class="form-group">
+                  <div class="slider-header-budget">
+                    <label for="prof-budget" class="form-label">Max Target Monthly Budget Premium (₹)</label>
+                    <div class="budget-input-wrapper">
+                      <span class="currency-symbol">₹</span>
+                      <input type="number" name="budget" id="prof-budget-manual" class="form-input budget-manual-input" min="300" max="100000" step="100" value="{{ draft_profile.budget or 5000 }}">
+                    </div>
+                  </div>
+                  <input type="range" class="form-slider" min="300" max="100000" step="100" value="{{ draft_profile.budget or 5000 }}" disabled>
+                  <div class="slider-labels">
+                    <span>₹300</span>
+                    <span>₹50,000</span>
+                    <span>₹1,00,000</span>
+                  </div>
+                </div>
+
+                <!-- Life Insurance Profiler Fields Block -->
+                <div class="form-inner-section-card">
+                  <h4 class="form-inner-title">Basic Term Life Insurance Profiling</h4>
+                  <div class="form-row">
+                    <div class="form-group col-6">
+                      <label for="prof-smoker" class="form-label">Tobacco / Smoker Status</label>
+                      <select name="smoker" id="prof-smoker" class="form-input">
+                        <option value="no" {% if draft_profile.smoker == 'no' %}selected{% endif %}>Non-Tobacco User (Special rates apply)</option>
+                        <option value="yes" {% if draft_profile.smoker == 'yes' %}selected{% endif %}>Tobacco User (Standard premium rates)</option>
+                      </select>
+                    </div>
+                    <div class="form-group col-6">
+                      <label for="prof-occupation" class="form-label">Occupation Classification</label>
+                      <select name="occupation" id="prof-occupation" class="form-input">
+                        <option value="salaried" {% if draft_profile.occupation == 'salaried' %}selected{% endif %}>Salaried (Corporate Employee)</option>
+                        <option value="self-employed" {% if draft_profile.occupation == 'self-employed' %}selected{% endif %}>Self-Employed Professional (Doctor/CA/Tech)</option>
+                        <option value="business" {% if draft_profile.occupation == 'business' %}selected{% endif %}>Business Owner / Merchant</option>
+                        <option value="other" {% if draft_profile.occupation == 'other' %}selected{% endif %}>Other / Unemployed</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-policy-term" class="form-label">Preferred Term Life Coverage Duration</label>
+                    <select name="policy_term" id="prof-policy-term" class="form-input">
+                      <option value="20" {% if draft_profile.policyTerm == '20' %}selected{% endif %}>20 Years Coverage (Best under age 35)</option>
+                      <option value="30" {% if draft_profile.policyTerm == '30' or not draft_profile.policyTerm %}selected{% endif %}>30 Years Coverage (Most popular)</option>
+                      <option value="40" {% if draft_profile.policyTerm == '40' %}selected{% endif %}>40 Years Coverage (Long term protection)</option>
+                      <option value="whole-life" {% if draft_profile.policyTerm == 'whole-life' %}selected{% endif %}>Whole Life Cover (Up to age 85)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" name="action" value="prev_1" class="btn btn-secondary btn-back">Back</button>
+                  <button type="submit" name="action" value="next_3" class="btn btn-primary">Next Step</button>
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- STEP 3: MEDICAL HISTORY & MOTOR VEHICLE DETAILS -->
+              {% if form_step == 3 %}
+              <div class="form-step-container active" id="form-step-3">
+                <h3 class="step-heading">Step 3: Medical History & Vehicle Profile</h3>
+                <p class="step-description">Upload health records, identify prior chronic conditions, and input RTO details for motor policies.</p>
+
+                <!-- Medical past reports and prior diagnoses -->
+                <div class="form-inner-section-card">
+                  <h4 class="form-inner-title">Past Medical Reports & Health Profile</h4>
+                  
+                  <div class="form-row">
+                    <div class="form-group col-6">
+                      <label for="prof-health-status" class="form-label">General Health Status</label>
+                      <select name="health_status" id="prof-health-status" class="form-input" required>
+                        <option value="">Select Status</option>
+                        <option value="excellent" {% if draft_profile.healthStatus == 'excellent' %}selected{% endif %}>Excellent (No regular meds, active)</option>
+                        <option value="good" {% if draft_profile.healthStatus == 'good' %}selected{% endif %}>Good (Minor conditions controlled)</option>
+                        <option value="fair" {% if draft_profile.healthStatus == 'fair' %}selected{% endif %}>Fair (Chronic condition managed)</option>
+                      </select>
+                    </div>
+                    <div class="form-group col-6">
+                      <label for="prof-lifestyle" class="form-label">Lifestyle Risk Factor</label>
+                      <select name="lifestyle" id="prof-lifestyle" class="form-input" required>
+                        <option value="low" {% if draft_profile.lifestyle == 'low' %}selected{% endif %}>Low Risk (Healthy habits, non-hazardous job)</option>
+                        <option value="medium" {% if draft_profile.lifestyle == 'medium' %}selected{% endif %}>Medium Risk (Sedentary lifestyle or travel)</option>
+                        <option value="high" {% if draft_profile.lifestyle == 'high' %}selected{% endif %}>High Risk (Extreme sports / hazardous job)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <!-- Past Medical Report file upload simulation -->
+                    <div class="form-group col-6" id="medical-report-upload-container" style="display: {% if draft_profile.interests.health %}block{% else %}none{% endif %};">
+                      <label class="form-label">Upload Past Medical Report (PDF/TXT)</label>
+                      <div class="file-upload-wrapper">
+                        <input type="file" name="medical_file" id="prof-medical-file" class="file-upload-input" accept=".pdf,.txt,.doc,.docx">
+                        <div class="file-upload-design-box">
+                          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                          </svg>
+                          <span id="file-upload-label" class="upload-label-text">
+                            {{ medical_report_name or "Select report file..." }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Pre-existing checklists -->
+                    <div class="form-group col-6">
+                      <label class="form-label">Select Chronic Diagnoses history (If any)</label>
+                      <div class="medical-checks-grid">
+                        <label class="med-check-lbl">
+                          <input type="checkbox" name="diagnoses_cardio" id="med-cond-cardio" {% if draft_profile.diagnoses.cardio %}checked{% endif %}>
+                          <span>Cardiovascular (Heart)</span>
+                        </label>
+                        <label class="med-check-lbl">
+                          <input type="checkbox" name="diagnoses_diab" id="med-cond-diab" {% if draft_profile.diagnoses.diab %}checked{% endif %}>
+                          <span>Diabetes Mellitus</span>
+                        </label>
+                        <label class="med-check-lbl">
+                          <input type="checkbox" name="diagnoses_resp" id="med-cond-resp" {% if draft_profile.diagnoses.resp %}checked{% endif %}>
+                          <span>Asthma / Respiratory</span>
+                        </label>
+                        <label class="med-check-lbl">
+                          <input type="checkbox" name="diagnoses_hyper" id="med-cond-hyper" {% if draft_profile.diagnoses.hyper %}checked{% endif %}>
+                          <span>Hypertension (BP)</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Vehicle details profiling block -->
+                <div class="form-inner-section-card" id="profile-vehicle-section" style="display: {% if draft_profile.interests.vehicle %}block{% else %}none{% endif %};">
+                  <h4 class="form-inner-title">Specific Motor Vehicle Profiling</h4>
+                  <div class="form-row">
+                    <div class="form-group col-6">
+                      <label for="prof-vehicle-type" class="form-label">Vehicle Classification Type</label>
+                      <select name="vehicle_type" id="prof-vehicle-type" class="form-input">
+                        <option value="car" {% if draft_profile.vehicleDetails.type == 'car' or not draft_profile.vehicleDetails.type %}selected{% endif %}>Private Car (Four-Wheeler)</option>
+                        <option value="bike" {% if draft_profile.vehicleDetails.type == 'bike' %}selected{% endif %}>Two-Wheeler (Motorcycle/Scooter)</option>
+                        <option value="commercial" {% if draft_profile.vehicleDetails.type == 'commercial' %}selected{% endif %}>Commercial Transport Cab/Truck</option>
+                      </select>
+                    </div>
+                    <div class="form-group col-6">
+                      <label for="prof-vehicle-year" class="form-label">Vehicle Manufacturing Year</label>
+                      <input type="number" name="vehicle_year" id="prof-vehicle-year" class="form-input" placeholder="e.g. 2024" min="2010" max="2027" value="{{ draft_profile.vehicleDetails.year or '2024' }}">
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group col-6">
+                      <label for="prof-vehicle-rto" class="form-label">Registration RTO Code Location</label>
+                      <input type="text" name="vehicle_rto" id="prof-vehicle-rto" class="form-input" placeholder="e.g. MH-12, DL-3C, KA-03" value="{{ draft_profile.vehicleDetails.rto or 'MH-12' }}">
+                    </div>
+                    <div class="form-group col-6">
+                      <label for="prof-vehicle-idv" class="form-label">Approximate Declared Vehicle Value / IDV (₹)</label>
+                      <input type="number" name="vehicle_idv" id="prof-vehicle-idv" class="form-input" placeholder="e.g. 600000" min="20000" value="{{ draft_profile.vehicleDetails.idv or '500000' }}">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" name="action" value="prev_2" class="btn btn-secondary btn-back">Back</button>
+                  <button type="submit" name="action" value="submit" class="btn btn-primary glow">Analyze & Match Indian Plans</button>
+                </div>
+              </div>
+              {% endif %}
+            </form>
+          </div>
+        </section>
+
+
+        <!-- ==================== PLAN RECOMMENDATIONS PANEL ==================== -->
+        <section id="tab-recommendations" class="tab-panel {% if active_tab == 'tab-recommendations' %}active{% endif %}">
+          <div class="recommendations-container">
+            <!-- Filter Options Toolbar -->
+            <div class="filters-bar">
+              <span class="filters-title">Filter by Category:</span>
+              <div class="filter-buttons">
+                <a href="/recommendations?filter=all" class="btn btn-sm btn-filter {% if active_filter == 'all' %}active{% endif %}" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:28px;">All Suggested</a>
+                <a href="/recommendations?filter=health" class="btn btn-sm btn-filter {% if active_filter == 'health' %}active{% endif %}" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:28px;">Health Insurance</a>
+                <a href="/recommendations?filter=life" class="btn btn-sm btn-filter {% if active_filter == 'life' %}active{% endif %}" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:28px;">Life Insurance</a>
+                <a href="/recommendations?filter=vehicle" class="btn btn-sm btn-filter {% if active_filter == 'vehicle' %}active{% endif %}" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:28px;">Vehicle Insurance</a>
+              </div>
+              <div class="filtered-counter-display">
+                Showing <strong>{{ visible_recs_count }}</strong> of <strong>{{ total_recs_count }}</strong> eligible plans
+              </div>
+            </div>
+
+            <!-- Profile Summary Alert Block -->
+            {% if user_profile %}
+            <div class="profile-match-header-box" id="matching-summary-box">
+              <div class="summary-details">
+                <p>Recommendations mapped for: <strong>{{ user_profile.name }}</strong> | Age: <strong>{{ user_profile.age }}</strong> | Target Budget: <strong>₹{{ user_profile.budget | comma_format }}/mo</strong></p>
+              </div>
+              <a href="/profile" class="btn btn-outline btn-xs" style="text-decoration:none; display:inline-flex; align-items:center; height:22px;">Modify Profile Form</a>
+            </div>
+            {% endif %}
+
+            <!-- Grid Container for Recommended Plans -->
+            <div class="plans-grid" id="plans-render-grid">
+              {% if recommended_plans_count == 0 %}
+              <!-- Placeholder State (Before form completion) -->
+              <div class="grid-placeholder-state" id="recs-placeholder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="placeholder-icon">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+                <h3>No Recommendations Compiled</h3>
+                <p>Complete the User Profiling form to analyze past medical records, vehicle IDVs, and smoker profiles to recommend real Indian plans.</p>
+                <a href="/profile" class="btn btn-primary btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; height:36px; justify-content:center; width:180px;">Complete Form Now</a>
+              </div>
+              {% else %}
+                {% for plan in recommended_plans %}
+                <article class="plan-card">
+                  <div class="plan-card-header">
+                    <span class="plan-provider">{{ plan.provider }}</span>
+                    <h4 class="plan-name">{{ plan.name }}</h4>
+                    <span class="plan-category-badge {{ plan.type }}">{{ plan.type | upper }}</span>
+                    <div class="plan-pricing-section">
+                      <span class="plan-premium-val">₹{{ plan.calculatedPremium | comma_format }}</span>
+                      <span class="plan-pricing-unit">/ month</span>
+                    </div>
+                  </div>
+                  <div class="plan-card-body">
+                    <div class="plan-score-badge">
+                      <span>Advisor Match Index:</span>
+                      <span class="plan-score-val">{{ plan.matchScore }}%</span>
+                    </div>
+                    <ul class="plan-features-list">
+                      {% for feat in plan.features %}
+                      <li>
+                        <svg class="check-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>{{ feat }}</span>
+                      </li>
+                      {% endfor %}
+                    </ul>
+                    <div class="plan-card-actions-row">
+                      <a href="/recommendations?view_plan={{ plan.id }}" class="btn btn-secondary" style="display:flex; justify-content:center; align-items:center; text-decoration:none; height:38px;">
+                        Coverage Details
+                      </a>
+                      <a href="/compare/toggle/{{ plan.id }}" class="btn {% if plan.id in shortlist_ids %}btn-outline{% else %}btn-primary{% endif %}" style="display:flex; justify-content:center; align-items:center; text-decoration:none; height:38px;">
+                        {% if plan.id in shortlist_ids %}Remove{% else %}Shortlist{% endif %}
+                      </a>
+                    </div>
+                  </div>
+                </article>
+                {% endfor %}
+              {% endif %}
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ==================== SIDE-BY-SIDE PLAN COMPARE PANEL ==================== -->
+        <section id="tab-compare" class="tab-panel {% if active_tab == 'tab-compare' %}active{% endif %}">
+          <div class="compare-layout-container">
+            <div class="compare-instructions-header">
+              <h3>Real Indian Policy Comparison Matrix</h3>
+              <p>Compare premiums, deductibles, waiting periods, and exclusions. Highlight cells dynamically display the lowest rates and highest claims ratios.</p>
+            </div>
+
+            <!-- Compare Selection Controls Bar -->
+            <div class="compare-controls-bar" id="compare-active-bar">
+              <div class="selected-plans-badges" id="selected-compare-badges">
+                {% if shortlist_count == 0 %}
+                <span class="compare-badge-empty">No plans shortlisted. Go to Recommendations and check "Shortlist to Compare".</span>
+                {% else %}
+                  {% for plan in shortlist %}
+                  <span class="shortlist-badge">
+                    <span>{{ plan.name }}</span>
+                    <a href="/compare/toggle/{{ plan.id }}?redirect=compare" class="btn-remove-badge">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                      </svg>
+                    </a>
+                  </span>
+                  {% endfor %}
+                {% endif %}
+              </div>
+              {% if shortlist_count > 0 %}
+              <a href="/compare/clear" class="btn btn-outline btn-sm" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:34px;">Clear Selection</a>
+              {% endif %}
+            </div>
+
+            {% if shortlist_count == 0 %}
+            <!-- Empty Matrix Graphic -->
+            <div class="grid-placeholder-state" id="compare-placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="placeholder-icon">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+              <h3>Comparison Matrix Empty</h3>
+              <p>Shortlist policies by clicking "Shortlist" on the matched plans in the Recommendations dashboard.</p>
+              <a href="/recommendations" class="btn btn-primary btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; height:36px; justify-content:center; width:200px;">View Recommendations</a>
+            </div>
+            {% else %}
+            <!-- Scrollable Comparison Table Wrapper -->
+            <div class="comparison-matrix-wrapper" id="comparison-matrix-table-container">
+              <table class="comparison-matrix-table" id="comparison-table">
+                <thead>
+                  <tr id="compare-table-head-row">
+                    <th class="sticky-col-header">Plan Specifications</th>
+                    {% for plan in shortlist %}
+                    <th>
+                      <div class="plan-provider">{{ plan.provider }}</div>
+                      <div class="plan-name" style="font-size:14px; margin-bottom:0;">{{ plan.name }}</div>
+                      <div class="badge {{ plan.type }}" style="margin-top:6px; font-size:9px;">{{ plan.type | upper }}</div>
+                    </th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody id="compare-table-body">
+                  <!-- Row 1: Premium -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Calculated Monthly Premium</td>
+                    {% for plan in shortlist %}
+                    <td class="{% if plan.id == cheapest_plan_id and shortlist_count > 1 %}highlight-row-cell{% endif %}">
+                      <strong>₹{{ plan.calculatedPremium | comma_format }} / month</strong>
+                    </td>
+                    {% endfor %}
+                  </tr>
+                  <!-- Row 2: Coverage Limit -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Sum Insured Coverage Limit</td>
+                    {% for plan in shortlist %}
+                    <td>₹{{ plan.coverageLimit | comma_format }}</td>
+                    {% endfor %}
+                  </tr>
+                  <!-- Row 3: Deductible -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Deductible Threshold</td>
+                    {% for plan in shortlist %}
+                    <td>₹{{ plan.deductible | comma_format }}</td>
+                    {% endfor %}
+                  </tr>
+                  <!-- Row 4: Claim CSR -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Claim Settlement Ratio</td>
+                    {% for plan in shortlist %}
+                    <td class="{% if plan.id == highest_csr_plan_id and shortlist_count > 1 %}highlight-row-cell{% endif %}">
+                      <strong>{{ plan.claimRatio }}</strong>
+                    </td>
+                    {% endfor %}
+                  </tr>
+                  <!-- Row 5: Waiting Period -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Pre-Existing Waiting Period</td>
+                    {% for plan in shortlist %}
+                    <td>{{ plan.waitingPeriod }}</td>
+                    {% endfor %}
+                  </tr>
+                  <!-- Row 6: Co-Pay -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Co-Payment Clause</td>
+                    {% for plan in shortlist %}
+                    <td>{{ plan.coPay or 'Not applicable' }}</td>
+                    {% endfor %}
+                  </tr>
+                  <!-- Row 7: Inclusions -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Inclusions & Benefits</td>
+                    {% for plan in shortlist %}
+                    <td>
+                      <div style="max-height: 160px; overflow-y: auto;">
+                        {% for inc in plan.inclusions %}
+                        <div class="list-item-row inc">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                          <span>{{ inc }}</span>
+                        </div>
+                        {% endfor %}
+                      </div>
+                    </td>
+                    {% endfor %}
+                  </tr>
+                  <!-- Row 8: Exclusions -->
+                  <tr>
+                    <td class="sticky-col-header" style="font-weight:600;">Policy Exclusions</td>
+                    {% for plan in shortlist %}
+                    <td>
+                      <div style="max-height: 160px; overflow-y: auto;">
+                        {% for exc in plan.exclusions %}
+                        <div class="list-item-row exc">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                          </svg>
+                          <span>{{ exc }}</span>
+                        </div>
+                        {% endfor %}
+                      </div>
+                    </td>
+                    {% endfor %}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Advisor's Final Conclusion Box -->
+            <div id="comparison-advisor-conclusion-box" class="advisor-conclusion-card">
+              <div class="advisor-conclusion-header">
+                <div class="advisor-avatar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 16v-4"/>
+                    <path d="M12 8h.01"/>
+                  </svg>
+                </div>
+                <h4>Advisor's Final Policy Recommendation</h4>
+              </div>
+              <div class="advisor-conclusion-body">
+                <p id="compare-advisor-text">{{ advisor_conclusion | safe }}</p>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </section>
+
+
+        <!-- ==================== LIVE OPENROUTER AI FAQ CHAT PANEL ==================== -->
+        <section id="tab-faq" class="tab-panel {% if active_tab == 'tab-faq' %}active{% endif %}">
+          <div class="faq-layout-container">
+            <!-- FAQ Assistant Sidebar - Common Clickable Questions -->
+            <div class="faq-suggested-questions-panel">
+              <h4>Frequently Asked Questions</h4>
+              <p class="faq-help-text">Click a query below for immediate guidance, or type any manual question in the chat terminal.</p>
+              <ul class="faq-questions-list" id="faq-preset-queries-list">
+                {% for preset in presets %}
+                <li>
+                  <a href="/faq/ask?preset_index={{ loop.index0 }}" class="faq-question-btn" style="text-decoration:none; display:block; text-align:left;">
+                    {{ preset.question }}
+                  </a>
+                </li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <!-- FAQ Virtual Chat Panel -->
+            <div class="faq-chat-panel">
+              <div class="chat-agent-header">
+                <div class="agent-avatar">AI</div>
+                <div class="agent-details">
+                  <span class="agent-name">Live AI Advisor</span>
+                  <span class="agent-status-label">Online | Powered by OpenRouter AI</span>
+                </div>
+              </div>
+
+              <!-- Dialogue Screen -->
+              <div class="chat-messages-container" id="chat-messages-box">
+                {% if chat_history | length == 0 %}
+                <div class="chat-message agent">
+                  <div class="message-bubble">
+                    Welcome to the Insurance Knowledge Center. I am connected directly to advanced AI systems via OpenRouter. I can explain complex IRDAI guidelines, claim settlement details, or tax provisions under Section 80D/80C. Select a preset question or type ANY custom question in the bar below.
+                  </div>
+                  <span class="message-timestamp">Live Automated Advisor</span>
+                </div>
+                {% else %}
+                  {% for msg in chat_history %}
+                  <div class="chat-message {{ msg.sender }}">
+                    <div class="message-bubble">
+                      {{ msg.text | safe }}
+                    </div>
+                    <span class="message-timestamp">{{ msg.timestamp }}</span>
+                  </div>
+                  {% endfor %}
+                {% endif %}
+              </div>
+
+              <!-- Text Input Form Bar -->
+              <form action="/faq/ask" method="POST" class="chat-input-form-bar">
+                <input type="text" name="query" id="chat-user-textbox" class="chat-text-input" placeholder="Ask anything about insurance e.g., Tax benefits of health policy in India..." autocomplete="off" required>
+                <button type="submit" class="btn btn-primary" style="height:36px;">
+                  Send Query
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ==================== EXPORT PLAN REPORT PANEL ==================== -->
+        <section id="tab-report" class="tab-panel {% if active_tab == 'tab-report' %}active{% endif %}">
+          <div class="report-layout-container">
+            
+            <div class="report-export-header-panel">
+              <div class="header-text-info">
+                <h3>Executive Plan Recommendation Report</h3>
+                <p>Generate a formal summary report in Indian Rupees (₹) compiled specifically for your profile. Ready to print to PDF.</p>
+              </div>
+              <button id="btn-trigger-print-report" class="btn btn-primary glow" {% if user_profile is none %}disabled{% endif %} onclick="window.print()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                  <polyline points="6 9 6 2 18 2 18 9"/>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                  <rect x="6" y="14" width="12" height="8"/>
+                </svg>
+                Print Executive PDF
+              </button>
+            </div>
+
+            <!-- Report Layout Block -->
+            <div class="report-sheet-preview-box" id="report-sheet-preview">
+              {% if user_profile is none %}
+              <!-- Placeholder -->
+              <div class="grid-placeholder-state" id="report-placeholder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="placeholder-icon">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <h3>Report Generation Pending</h3>
+                <p>Compile recommendations by filling out the User Profiling form to dynamically produce your report.</p>
+                <a href="/profile" class="btn btn-primary btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; height:36px; justify-content:center; width:200px;">Start Profiling Now</a>
+              </div>
+              {% else %}
+              <!-- Real Report Body -->
+              <div id="report-content-body" class="report-printable-area">
+                <div class="report-header">
+                  <div class="report-corporate-branding">
+                    <span class="corp-title">Advisory Report Ledger</span>
+                    <span class="corp-subtitle">AI Insurance Advisory Solutions</span>
+                  </div>
+                  <div class="report-meta-info">
+                    <span class="meta-item">Report Ref: <strong>REF-2026-{{ report_ref }}</strong></span>
+                    <span class="meta-item">Date Compiled: <strong class="report-live-date">{{ live_date }}</strong></span>
+                  </div>
+                </div>
+
+                <div class="report-divider-line"></div>
+
+                <h1 class="report-main-title">EXECUTIVE ADVISORY & INSURANCE RECOMMENDATION REPORT</h1>
+                
+                <section class="report-section">
+                  <h3 class="section-title">1. Client Profile Summary</h3>
+                  <table class="report-data-table">
+                    <tbody>
+                      <tr>
+                        <td><strong>Client Name:</strong></td>
+                        <td id="rep-name">{{ user_profile.name }}</td>
+                        <td><strong>Age:</strong></td>
+                        <td id="rep-age">{{ user_profile.age }} Years</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Declared Health Status:</strong></td>
+                        <td id="rep-health">{{ user_profile.healthStatus | upper }}</td>
+                        <td><strong>Dependents count:</strong></td>
+                        <td id="rep-dependents">{{ user_profile.dependents }}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Annual Income (PA):</strong></td>
+                        <td id="rep-income">₹{{ user_profile.income | comma_format }}</td>
+                        <td><strong>Monthly Target Budget:</strong></td>
+                        <td id="rep-budget">₹{{ user_profile.budget | comma_format }}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Lifestyles / Smokers Status:</strong></td>
+                        <td id="rep-risk">{% if user_profile.smoker == 'yes' %}Tobacco Smoker{% else %}Non-Tobacco User{% endif %}</td>
+                        <td><strong>Primary Advisory Focus:</strong></td>
+                        <td id="rep-goal">{{ focus_label }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </section>
+
+                <section class="report-section">
+                  <h3 class="section-title">2. Premium Policy Matches</h3>
+                  <p class="section-lead-text">The profiling engine calculated the following optimal Indian policies aligned with client demographics and budgets:</p>
+                  
+                  <div id="report-recommended-plans-list" class="report-plans-vertical-list">
+                    {% for plan in report_plans %}
+                    <div class="report-plan-item" style="padding: 10px 0; border-bottom: 1px solid #E2E8F0;">
+                      <div class="report-plan-row" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="report-plan-title"><strong>Recommendation #{{ loop.index }}</strong>: {{ plan.name }} ({{ plan.provider }})</span>
+                        <span class="report-plan-premium" style="font-weight:700;">₹{{ plan.calculatedPremium | comma_format }} / month</span>
+                      </div>
+                      <div style="font-size: 11px; margin-bottom: 6px; color:#555;">
+                        Match Index: <strong>{{ plan.matchScore }}%</strong> | Coverage Cover: ₹{{ plan.coverageLimit | comma_format }} | Deductible: ₹{{ plan.deductible | comma_format }} | Claim CSR: {{ plan.claimRatio }}
+                      </div>
+                      <ul class="report-plan-bullets" style="font-size: 11.5px; color:#555; padding-left:20px;">
+                        {% for feat in plan.features[:3] %}
+                        <li>{{ feat }}</li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </section>
+
+                <section class="report-section">
+                  <h3 class="section-title">3. Critical Terms & Clause Explanations</h3>
+                  <div class="report-terms-grid" style="display:flex; gap:20px; margin-top:10px;">
+                    <div class="term-col" style="flex:1;">
+                      <h5>Deductible & Co-Pay Mechanics</h5>
+                      <p>Shortlisted Indian motor and health policies contain compulsory deductibles (e.g. ₹1,000 in motor) or co-payment limits for elder age brackets. This is the out-of-pocket share paid by you prior to policy payouts.</p>
+                    </div>
+                    <div class="term-col" style="flex:1;">
+                      <h5>Waiting Period Clauses</h5>
+                      <p>Waiting periods on suggested health coverages (typically 24 to 36 months) apply strictly to pre-existing conditions. Normal accidental events activate immediate coverage on day one.</p>
+                    </div>
+                  </div>
+                </section>
+
+                <div class="report-footer-signature-block" style="display:flex; justify-content:space-between; margin-top:40px; font-size:11.5px;">
+                  <div class="signature-line-col" style="width:200px; text-align:center;">
+                    <div class="sign-line" style="border-top:1px solid #000; margin-bottom:4px; height:1px;"></div>
+                    <span>Advisory Engine Sign-Off</span>
+                  </div>
+                  <div class="signature-line-col" style="width:200px; text-align:center;">
+                    <div class="sign-line" style="border-top:1px solid #000; margin-bottom:4px; height:1px;"></div>
+                    <span>Client Acknowledgment & Date</span>
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== DETAILS DRAWER MODAL ==================== -->
+  {% if opened_modal_plan %}
+  <div id="details-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-plan-title" class="modal-plan-title">{{ opened_modal_plan.name }}</h3>
+          <p id="modal-plan-subtitle" class="modal-plan-subtitle">{{ opened_modal_plan.provider }}</p>
+        </div>
+        <a href="/recommendations" class="btn-close-svg-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="close-icon-svg">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </a>
+      </div>
+
+      <div class="modal-body-content">
+        <div class="modal-info-columns">
+          <div class="modal-info-stat">
+            <span class="lbl">Coverage Limit</span>
+            <span class="val" id="modal-coverage-limit">₹{{ opened_modal_plan.coverageLimit | comma_format }}</span>
+          </div>
+          <div class="modal-info-stat">
+            <span class="lbl">Monthly Premium</span>
+            <span class="val text-primary" id="modal-premium">₹{{ opened_modal_plan.calculatedPremium | comma_format }}/mo</span>
+          </div>
+          <div class="modal-info-stat">
+            <span class="lbl">Deductible</span>
+            <span class="val" id="modal-deductible">₹{{ opened_modal_plan.deductible | comma_format }}</span>
+          </div>
+          <div class="modal-info-stat">
+            <span class="lbl">Claim settlement ratio</span>
+            <span class="val" id="modal-claim-ratio">{{ opened_modal_plan.claimRatio }}</span>
+          </div>
+        </div>
+
+        <div class="modal-clause-section">
+          <h4>Waiting Period & Co-Payment</h4>
+          <p class="clause-text-highlight" id="modal-clause-details">{{ opened_modal_plan.waitingPeriod }}; Co-Pay: {{ opened_modal_plan.coPay or 'Not applicable' }}.</p>
+        </div>
+
+        <div class="modal-lists-flex">
+          <div class="modal-list-box green-tint">
+            <h5>Policy Inclusions & Coverage Benefits</h5>
+            <ul id="modal-inclusions-list" class="modal-data-list">
+              {% for inc in opened_modal_plan.inclusions %}
+              <li><span>{{ inc }}</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <div class="modal-list-box red-tint">
+            <h5>Policy Exclusions (What is NOT covered)</h5>
+            <ul id="modal-exclusions-list" class="modal-data-list">
+              {% for exc in opened_modal_plan.exclusions %}
+              <li><span>{{ exc }}</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <a href="/recommendations?view_plan={{ opened_modal_plan.id }}&apply_plan={{ opened_modal_plan.id }}" class="btn btn-primary glow" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:38px;">Apply For Plan Now</a>
+        <a href="/compare/toggle/{{ opened_modal_plan.id }}" class="btn btn-secondary" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:38px;">
+          {% if opened_modal_plan.id in shortlist_ids %}Remove Shortlist{% else %}Shortlist to Compare{% endif %}
+        </a>
+        <a href="/recommendations" class="btn btn-outline" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:38px;">Close</a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ==================== APPLY POLICY MODAL ==================== -->
+  {% if opened_apply_plan %}
+  <div id="apply-modal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-plan-title">Direct Policy Application</h3>
+          <p class="modal-plan-subtitle" id="apply-plan-name-label">{{ opened_apply_plan.name }}</p>
+        </div>
+        <a href="/recommendations" class="btn-close-svg-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="close-icon-svg">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Application Form Body -->
+      {% if not apply_success %}
+      <div class="modal-body-content" id="apply-modal-form-body">
+        <p class="apply-modal-lead" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">
+          You are applying directly for this policy. Please confirm your details below. The system will transmit these details to the insurer's underwriting system.
+        </p>
+
+        <form action="/apply/submit" method="POST" id="policy-apply-form">
+          <input type="hidden" name="plan_id" value="{{ opened_apply_plan.id }}">
+          <div class="form-group">
+            <label for="apply-fullname" class="form-label">Full Name</label>
+            <input type="text" name="fullname" id="apply-fullname" class="form-input" style="padding-left:14px;" value="{{ user_profile.name or '' }}" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6" style="margin-bottom:0;">
+              <label for="apply-email" class="form-label">Email Address</label>
+              <input type="email" name="email" id="apply-email" class="form-input" style="padding-left:14px;" value="{{ user_profile.name.lower().replace(' ', '') if user_profile else 'advisory' }}@gmail.com" required>
+            </div>
+            <div class="form-group col-6" style="margin-bottom:0;">
+              <label for="apply-mobile" class="form-label">10-Digit Mobile</label>
+              <input type="tel" name="mobile" id="apply-mobile" class="form-input" style="padding-left:14px;" pattern="[0-9]{10}" placeholder="e.g. 9876543210" required>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 15px;">
+            <label for="apply-pan" class="form-label">Permanent Account Number (PAN)</label>
+            <input type="text" name="pan" id="apply-pan" class="form-input" style="padding-left:14px;" pattern="[A-Z]{5}[0-9]{4}[A-Z]{1}" placeholder="e.g. ABCDE1234F" required>
+          </div>
+          
+          <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+            <button type="submit" id="btn-submit-policy-apply" class="btn btn-primary glow">Submit Application</button>
+            <a href="/recommendations" class="btn btn-outline" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:38px;">Cancel</a>
+          </div>
+        </form>
+      </div>
+      {% else %}
+      <!-- Success state page -->
+      <div class="modal-body-content" id="apply-modal-success-body" style="text-align: center; padding: 50px 30px;">
+        <div class="success-icon-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width:36px; height:36px; color: var(--color-success);">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <h3 style="margin-top: 20px; font-weight:700;">Direct Application Submitted!</h3>
+        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 8px; max-width: 380px; margin-left: auto; margin-right: auto;">
+          Your insurance application ledger has been processed. Insurer will coordinate shortly.
+        </p>
+        <div class="receipt-box" style="margin-top: 24px; padding: 14px; background-color: #F8FAFC; border: 1px dashed var(--border-color); border-radius: var(--radius-sm); font-size:12.5px;">
+          Reference ID: <strong>{{ apply_ref }}</strong><br>
+          Insurer: <strong>{{ opened_apply_plan.provider }}</strong>
+        </div>
+        
+        <div style="margin-top:30px; display:flex; justify-content:center;">
+          <a href="/recommendations" class="btn btn-primary" style="text-decoration:none; display:flex; align-items:center; justify-content:center; height:38px; width:150px;">Close Receipt</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</body>
+</html>
